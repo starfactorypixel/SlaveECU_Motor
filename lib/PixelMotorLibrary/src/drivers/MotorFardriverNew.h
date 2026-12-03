@@ -81,11 +81,17 @@ class MotorFardriverNew : public MotorDeviceInterface
 						
 						motor_data.data.errors = packet->error_flags;
 						motor_data.data.rpm = packet->rpm / FdNew::RpmRatio;
-						// 0.1 км/ч = об/мин x L[0.1 мм] x 60 / 1000000. Переполнение - выше ~11400 об/мин (колесо 500 мм - ~1000 км/ч)
+
+						// 0.1 км/ч = (rpm / 4) * L[0.1 мм] * 60 / 1000000 = rpm * L[0.1 мм] * 6 / (100000 * 4)
+						// Переполнение int16_t — выше 3276.7 км/ч, uint32_t — выше ~45570 rpm / ~11392 об/мин (колесо 500 мм — ~1073 км/ч)
 						motor_data.data.speed = (uint32_t)packet->rpm * _wheel_length * 6 / (100000UL * FdNew::RpmRatio);
+						
 						_OdometerUpdate(motor_data.data.odometer, packet->rpm, FdNew::RpmRatio, FdNew::LinkTimeout, time);
 						motor_data.data.gear = GetGear(packet);
 						motor_data.data.roll = GetRoll(packet);
+
+						if(motor_data.data.roll == MotorData::ROLL_REVERSE)
+							motor_data.data.speed = -motor_data.data.speed;
 						
 						break;
 					}
@@ -240,11 +246,11 @@ class MotorFardriverNew : public MotorDeviceInterface
 		{
 			switch(packet->gear)
 			{
-				case FdNew::GEAR_RAW_NEUTRAL: { return MotorData::GEAR_NEUTRAL; }
-				case FdNew::GEAR_RAW_FORWARD: { return MotorData::GEAR_FORWARD; }
-				case FdNew::GEAR_RAW_REVERSE: { return MotorData::GEAR_REVERSE; }
-				case FdNew::GEAR_RAW_LOW:     { return MotorData::GEAR_LOW; }
-				default:                      { return MotorData::GEAR_UNKNOWN; }
+				case 0x00: { return MotorData::GEAR_NEUTRAL; }
+				case 0x01: { return MotorData::GEAR_FORWARD; }
+				case 0x02: { return MotorData::GEAR_REVERSE; }
+				case 0x03: { return MotorData::GEAR_LOW; }
+				default:   { return MotorData::GEAR_UNKNOWN; }
 			}
 		}
 		
@@ -254,7 +260,7 @@ class MotorFardriverNew : public MotorDeviceInterface
 		{
 			if(packet->moving == 0) return MotorData::ROLL_STOP;
 			
-			bool forward = (packet->gear != FdNew::GEAR_RAW_REVERSE);
+			bool forward = (packet->gear != 0x02);
 			if(packet->against == 1) forward = !forward;
 			
 			return (forward == true) ? MotorData::ROLL_FORWARD : MotorData::ROLL_REVERSE;

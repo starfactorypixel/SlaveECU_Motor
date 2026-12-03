@@ -6,7 +6,6 @@
 #include <CanObj/CanGuardedChannel.hpp>
 #include <CanObj/CanCtrlParam.hpp>
 #include <CanObj/CanInfoParamPtr.hpp>
-#include "CanObj/CanMotorGearRollParam.hpp"
 #include <CanObj/CanStreamObj.hpp>
 #include "CANFunc.h"
 
@@ -65,16 +64,16 @@ namespace CANLib
 	CanInfoParamPtr<uint16_t> obj_throttlevolt_2(CAN_BASE_ID+13, 1550, &data2.throttle_voltage);
 	CanInfoParamPtr<uint16_t> obj_rpm_1(CAN_BASE_ID+14, 250, &data1.rpm);
 	CanInfoParamPtr<uint16_t> obj_rpm_2(CAN_BASE_ID+15, 250, &data2.rpm);
-	CanInfoParamPtr<uint16_t> obj_speed_1(CAN_BASE_ID+16, 250, &data1.speed);
-	CanInfoParamPtr<uint16_t> obj_speed_2(CAN_BASE_ID+17, 250, &data2.speed);
+	CanInfoParamPtr<int16_t>  obj_speed_1(CAN_BASE_ID+16, 250, &data1.speed);
+	CanInfoParamPtr<int16_t>  obj_speed_2(CAN_BASE_ID+17, 250, &data2.speed);
 	CanInfoParamPtr<uint16_t> obj_voltage_1(CAN_BASE_ID+18, 500, &data1.voltage);
 	CanInfoParamPtr<uint16_t> obj_voltage_2(CAN_BASE_ID+19, 500, &data2.voltage);
 	CanInfoParamPtr<int16_t> obj_current_1(CAN_BASE_ID+20, 500, &data1.current);
 	CanInfoParamPtr<int16_t> obj_current_2(CAN_BASE_ID+21, 500, &data2.current);
 	CanInfoParamPtr<int16_t> obj_power_1(CAN_BASE_ID+22, 500, &data1.power);
 	CanInfoParamPtr<int16_t> obj_power_2(CAN_BASE_ID+23, 500, &data2.power);
-	CanMotorGearRollParam obj_gear_roll_1(CAN_BASE_ID+24, &data1.gear, &data1.roll, 500);
-	CanMotorGearRollParam obj_gear_roll_2(CAN_BASE_ID+25, &data2.gear, &data2.roll, 500);
+	// obj_gear_roll_1
+	// obj_gear_roll_2
 	CanInfoParamPtr<int16_t> obj_temperature_motor_1(CAN_BASE_ID+26, 1000, &data1.temp_motor);
 	CanInfoParamPtr<int16_t> obj_temperature_motor_2(CAN_BASE_ID+27, 1000, &data2.temp_motor);
 	CanInfoParamPtr<int16_t> obj_temperature_controller_1(CAN_BASE_ID+28, 1000, &data1.temp_controller);
@@ -161,8 +160,8 @@ namespace CANLib
 		can_manager.AddObject(obj_current_2);
 		can_manager.AddObject(obj_power_1);
 		can_manager.AddObject(obj_power_2);
-		can_manager.AddObject(obj_gear_roll_1);
-		can_manager.AddObject(obj_gear_roll_2);
+		//can_manager.AddObject(obj_gear_roll_1);
+		//can_manager.AddObject(obj_gear_roll_2);
 		can_manager.AddObject(obj_temperature_motor_1);
 		can_manager.AddObject(obj_temperature_motor_2);
 		can_manager.AddObject(obj_temperature_controller_1);

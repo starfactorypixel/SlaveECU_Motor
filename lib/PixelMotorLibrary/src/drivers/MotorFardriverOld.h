@@ -73,11 +73,17 @@ class MotorFardriverOld : public MotorDeviceInterface
 						
 						motor_data.data.errors = packet->error_flags;
 						motor_data.data.rpm = packet->rpm / FdOld::RpmRatio;
-						// 0.1 км/ч = об/мин x L[0.1 мм] x 60 / 1000000. Переполнение - выше ~11400 об/мин (колесо 500 мм - ~1000 км/ч)
+						
+						// 0.1 км/ч = (rpm / 4) * L[0.1 мм] * 60 / 1000000 = rpm * L[0.1 мм] * 6 / (100000 * 4)
+						// Переполнение int16_t — выше 3276.7 км/ч, uint32_t — выше ~45570 rpm / ~11392 об/мин (колесо 500 мм — ~1073 км/ч)
 						motor_data.data.speed = (uint32_t)packet->rpm * _wheel_length * 6 / (100000UL * FdOld::RpmRatio);
+						
 						_OdometerUpdate(motor_data.data.odometer, packet->rpm, FdOld::RpmRatio, FdOld::LinkTimeout, time);
-						motor_data.data.gear = FixGear(packet->gear);
-						motor_data.data.roll = FixRoll(packet->gear, packet->roll);
+						motor_data.data.gear = GetGear(packet);
+						motor_data.data.roll = GetRoll(packet);
+						
+						if(motor_data.data.roll == MotorData::ROLL_REVERSE)
+							motor_data.data.speed = -motor_data.data.speed;
 						
 						break;
 					}
@@ -185,26 +191,27 @@ class MotorFardriverOld : public MotorDeviceInterface
 			return (raw <= 200) ? (uint8_t)raw : (int8_t)raw;
 		}
 		
-		// Передача: младший полубайт, биты 0-1 (биты 2-3 - уровень скорости). 0x0C - N, 0x01 - D, 0x0E - R.
-		static inline MotorData::gear_t FixGear(uint8_t raw)
+		// Передача: D0 биты 0-1
+		static inline MotorData::gear_t GetGear(const FdOld::packet_00_t *packet)
 		{
-			switch(raw & 0x03)
+			switch(packet->gear)
 			{
 				case 0x00: { return MotorData::GEAR_NEUTRAL; }
 				case 0x01: { return MotorData::GEAR_FORWARD; }
 				case 0x02: { return MotorData::GEAR_REVERSE; }
-				default:   { return MotorData::GEAR_LOW; }
+				case 0x03: { return MotorData::GEAR_LOW; }
+				default:   { return MotorData::GEAR_UNKNOWN; }
 			}
 		}
 		
 		// Направление: старший полубайт - 0 стоит, 1 вращается в сторону передачи, 2 и больше - против.
 		// Передача R задаёт движение назад, N/D/Low - вперёд (как в ПО Fardriver).
-		static inline MotorData::roll_t FixRoll(uint8_t gear, uint8_t raw)
+		static inline MotorData::roll_t GetRoll(const FdOld::packet_00_t *packet)
 		{
-			if(raw == 0) return MotorData::ROLL_STOP;
+			if(packet->roll == 0) return MotorData::ROLL_STOP;
 			
-			bool forward = ((gear & 0x03) != 0x02);
-			if(raw >= 2) forward = !forward;
+			bool forward = ((packet->gear & 0x03) != 0x02);
+			if(packet->roll >= 2) forward = !forward;
 			
 			return (forward == true) ? MotorData::ROLL_FORWARD : MotorData::ROLL_REVERSE;
 		}

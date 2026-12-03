@@ -41,7 +41,7 @@ namespace MotorData
 				int16_t temp_controller;	// 1.0 C
 				int16_t temp_motor;			// 1.0 C
 				uint32_t odometer;			// 100 m
-				uint16_t speed;				// 0.1 kmh
+				int16_t speed;				// 0.1 kmh
 				int16_t power;				// 1.0 W
 				uint16_t throttle_voltage;	// 10 mV
 			} data = {};

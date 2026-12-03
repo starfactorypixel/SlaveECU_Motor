@@ -44,16 +44,6 @@ namespace FardriverNew
 	// бит 15 в признак аварии не входит (предположительно - состояние тормоза).
 	static constexpr uint16_t ErrorAlarmMask = 0x7FFF;
 
-
-	// Передача, D0 биты 0-1 пакета 0x80
-	enum gear_raw_t : uint8_t
-	{
-		GEAR_RAW_NEUTRAL = 0x00,
-		GEAR_RAW_FORWARD = 0x01,
-		GEAR_RAW_REVERSE = 0x02,
-		GEAR_RAW_LOW = 0x03
-	};
-
 	// Типы ошибок контроллера (названия - из ПО Fardriver)
 	typedef enum : uint16_t
 	{
