@@ -17,16 +17,15 @@ namespace CANLib
 	static_assert(ENV_CAN_FIRST_ID == 0x0100 || ENV_CAN_FIRST_ID == 0x0130, "'ENV_CAN_FIRST_ID' must be 0x0100 or 0x0130 only!");
 	
 	static constexpr uint8_t CFG_CANObjectsCount = 32;
-	static constexpr uint16_t CAN_BASE_ID = ENV_CAN_FIRST_ID;
 
 	DrakePinD can_rs({GPIOA, GPIO_PIN_15}, DrakePin::OutputOpenDrain, DrakePin::High);
 	
 	CANManager<CFG_CANObjectsCount> can_manager(&HAL_CAN_Send, &HAL_GetTick, &OnInterruptCtrl);
 
-	CanBlockInfo obj_block_info(CAN_BASE_ID+0, OnStaticInfoReq, OnDynamicInfoReq);
-	CanBlockCfg obj_block_cfg(CAN_BASE_ID+1, OnCfgSaveReset, block_cfg_table, block_cfg_table_count);
-	CanGuardedChannel<uint16_t> obj_throttle_value_1(CAN_BASE_ID+4, Motors::MOTOR_1, MotorCtrl::SetThrottle, MotorCtrl::SetFailsafe);
-	CanGuardedChannel<uint16_t> obj_throttle_value_2(CAN_BASE_ID+5, Motors::MOTOR_2, MotorCtrl::SetThrottle, MotorCtrl::SetFailsafe);
+	CanBlockInfo obj_block_info(OnStaticInfoReq, OnDynamicInfoReq);
+	CanBlockCfg obj_block_cfg(OnCfgSaveReset, block_cfg_table, block_cfg_table_count);
+	CanGuardedChannel<uint16_t> obj_throttle_value_1(Motors::MOTOR_1, MotorCtrl::SetThrottle, MotorCtrl::SetFailsafe);
+	CanGuardedChannel<uint16_t> obj_throttle_value_2(Motors::MOTOR_2, MotorCtrl::SetThrottle, MotorCtrl::SetFailsafe);
 
 	template <Motors::motor_num_t motor, void (*SetFn)(uint8_t, uint8_t), typename T> 
 	void Setter(uint8_t fId, T value)
@@ -44,12 +43,12 @@ namespace CANLib
 	// Если отправить CAN_FUNC_TOGGLE_IN или CAN_FUNC_ACTION_IN то Setter игнорирует команду а класс выполнит Getter и вернёт актуальное значение
 	// Т.е. будет эффект как CAN_FUNC_REQUEST_IN
 
-	CanCtrlParam<uint8_t> obj_transmission_value_1(CAN_BASE_ID+6, &Setter<Motors::MOTOR_1, &MotorCtrl::SetGear>, &Getter<Motors::MOTOR_1, &MotorCtrl::GetGear>);
-	CanCtrlParam<uint8_t> obj_transmission_value_2(CAN_BASE_ID+7, &Setter<Motors::MOTOR_2, &MotorCtrl::SetGear>, &Getter<Motors::MOTOR_2, &MotorCtrl::GetGear>);
-	CanCtrlParam<uint8_t> obj_brakerecuperation_flag_1(CAN_BASE_ID+8, &Setter<Motors::MOTOR_1, &MotorCtrl::SetBreak>, &Getter<Motors::MOTOR_1, &MotorCtrl::GetBreak>);
-	CanCtrlParam<uint8_t> obj_brakerecuperation_flag_2(CAN_BASE_ID+9, &Setter<Motors::MOTOR_2, &MotorCtrl::SetBreak>, &Getter<Motors::MOTOR_2, &MotorCtrl::GetBreak>);
-	CanCtrlParam<uint8_t> obj_ignitionlock_flag_1(CAN_BASE_ID+10, &Setter<Motors::MOTOR_1, &MotorCtrl::SetLock>, &Getter<Motors::MOTOR_1, &MotorCtrl::GetLock>);
-	CanCtrlParam<uint8_t> obj_ignitionlock_flag_2(CAN_BASE_ID+11, &Setter<Motors::MOTOR_2, &MotorCtrl::SetLock>, &Getter<Motors::MOTOR_2, &MotorCtrl::GetLock>);
+	CanCtrlParam<uint8_t> obj_transmission_value_1(&Setter<Motors::MOTOR_1, &MotorCtrl::SetGear>, &Getter<Motors::MOTOR_1, &MotorCtrl::GetGear>);
+	CanCtrlParam<uint8_t> obj_transmission_value_2(&Setter<Motors::MOTOR_2, &MotorCtrl::SetGear>, &Getter<Motors::MOTOR_2, &MotorCtrl::GetGear>);
+	CanCtrlParam<uint8_t> obj_brakerecuperation_flag_1(&Setter<Motors::MOTOR_1, &MotorCtrl::SetBreak>, &Getter<Motors::MOTOR_1, &MotorCtrl::GetBreak>);
+	CanCtrlParam<uint8_t> obj_brakerecuperation_flag_2(&Setter<Motors::MOTOR_2, &MotorCtrl::SetBreak>, &Getter<Motors::MOTOR_2, &MotorCtrl::GetBreak>);
+	CanCtrlParam<uint8_t> obj_ignitionlock_flag_1(&Setter<Motors::MOTOR_1, &MotorCtrl::SetLock>, &Getter<Motors::MOTOR_1, &MotorCtrl::GetLock>);
+	CanCtrlParam<uint8_t> obj_ignitionlock_flag_2(&Setter<Motors::MOTOR_2, &MotorCtrl::SetLock>, &Getter<Motors::MOTOR_2, &MotorCtrl::GetLock>);
 
 	//obj_controller_errors_1
 	//obj_controller_errors_2
@@ -60,26 +59,26 @@ namespace CANLib
 	auto &data1 = Motors::manager.motor_data[Motors::MOTOR_1].data;
 	auto &data2 = Motors::manager.motor_data[Motors::MOTOR_2].data;
 
-	CanInfoParamPtr<uint16_t> obj_throttlevolt_1(CAN_BASE_ID+12, 1550, &data1.throttle_voltage);
-	CanInfoParamPtr<uint16_t> obj_throttlevolt_2(CAN_BASE_ID+13, 1550, &data2.throttle_voltage);
-	CanInfoParamPtr<uint16_t> obj_rpm_1(CAN_BASE_ID+14, 250, &data1.rpm);
-	CanInfoParamPtr<uint16_t> obj_rpm_2(CAN_BASE_ID+15, 250, &data2.rpm);
-	CanInfoParamPtr<int16_t>  obj_speed_1(CAN_BASE_ID+16, 250, &data1.speed);
-	CanInfoParamPtr<int16_t>  obj_speed_2(CAN_BASE_ID+17, 250, &data2.speed);
-	CanInfoParamPtr<uint16_t> obj_voltage_1(CAN_BASE_ID+18, 500, &data1.voltage);
-	CanInfoParamPtr<uint16_t> obj_voltage_2(CAN_BASE_ID+19, 500, &data2.voltage);
-	CanInfoParamPtr<int16_t> obj_current_1(CAN_BASE_ID+20, 500, &data1.current);
-	CanInfoParamPtr<int16_t> obj_current_2(CAN_BASE_ID+21, 500, &data2.current);
-	CanInfoParamPtr<int16_t> obj_power_1(CAN_BASE_ID+22, 500, &data1.power);
-	CanInfoParamPtr<int16_t> obj_power_2(CAN_BASE_ID+23, 500, &data2.power);
+	CanInfoParamPtr<uint16_t> obj_throttlevolt_1(1550, &data1.throttle_voltage);
+	CanInfoParamPtr<uint16_t> obj_throttlevolt_2(1550, &data2.throttle_voltage);
+	CanInfoParamPtr<uint16_t> obj_rpm_1(250, &data1.rpm);
+	CanInfoParamPtr<uint16_t> obj_rpm_2(250, &data2.rpm);
+	CanInfoParamPtr<int16_t>  obj_speed_1(250, &data1.speed);
+	CanInfoParamPtr<int16_t>  obj_speed_2(250, &data2.speed);
+	CanInfoParamPtr<uint16_t> obj_voltage_1(500, &data1.voltage);
+	CanInfoParamPtr<uint16_t> obj_voltage_2(500, &data2.voltage);
+	CanInfoParamPtr<int16_t> obj_current_1( 500, &data1.current);
+	CanInfoParamPtr<int16_t> obj_current_2(500, &data2.current);
+	CanInfoParamPtr<int16_t> obj_power_1(500, &data1.power);
+	CanInfoParamPtr<int16_t> obj_power_2(500, &data2.power);
 	// obj_gear_roll_1
 	// obj_gear_roll_2
-	CanInfoParamPtr<int16_t> obj_temperature_motor_1(CAN_BASE_ID+26, 1000, &data1.temp_motor);
-	CanInfoParamPtr<int16_t> obj_temperature_motor_2(CAN_BASE_ID+27, 1000, &data2.temp_motor);
-	CanInfoParamPtr<int16_t> obj_temperature_controller_1(CAN_BASE_ID+28, 1000, &data1.temp_controller);
-	CanInfoParamPtr<int16_t> obj_temperature_controller_2(CAN_BASE_ID+29, 1000, &data2.temp_controller);
-	CanInfoParamPtr<uint32_t> obj_odometer(CAN_BASE_ID+30, 5000, &data1.odometer);													// может оба одометра?
-	CanStreamObj<int8_t, 16> obj_temperature(CAN_BASE_ID+31, OneWireTSensor::NO_VALID_TEMP8);
+	CanInfoParamPtr<int16_t> obj_temperature_motor_1(1000, &data1.temp_motor);
+	CanInfoParamPtr<int16_t> obj_temperature_motor_2(1000, &data2.temp_motor);
+	CanInfoParamPtr<int16_t> obj_temperature_controller_1(1000, &data1.temp_controller);
+	CanInfoParamPtr<int16_t> obj_temperature_controller_2(1000, &data2.temp_controller);
+	CanInfoParamPtr<uint32_t> obj_odometer(5000, &data1.odometer);													// может оба одометра?
+	CanStreamObj<int8_t, 16> obj_temperature(OneWireTSensor::NO_VALID_TEMP8);
 
 
 
@@ -135,39 +134,41 @@ namespace CANLib
 		#warning Add timer value on template?
 		obj_transmission_value_1.SetTimerPeriod(100);
 		obj_transmission_value_2.SetTimerPeriod(100);
+
+		uint16_t CAN_BASE_ID = ENV_CAN_FIRST_ID;
 		
-		can_manager.AddObject(obj_block_info);
-		can_manager.AddObject(obj_block_cfg);
-		can_manager.AddObject(obj_throttle_value_1);
-		can_manager.AddObject(obj_throttle_value_2);
-		can_manager.AddObject(obj_transmission_value_1);
-		can_manager.AddObject(obj_transmission_value_2);
-		can_manager.AddObject(obj_brakerecuperation_flag_1);
-		can_manager.AddObject(obj_brakerecuperation_flag_2);
-		can_manager.AddObject(obj_ignitionlock_flag_1);
-		can_manager.AddObject(obj_ignitionlock_flag_2);
-		//can_manager.AddObject(obj_controller_errors_1);
-		//can_manager.AddObject(obj_controller_errors_2);
-		can_manager.AddObject(obj_throttlevolt_1);
-		can_manager.AddObject(obj_throttlevolt_2);
-		can_manager.AddObject(obj_rpm_1);
-		can_manager.AddObject(obj_rpm_2);
-		can_manager.AddObject(obj_speed_1);
-		can_manager.AddObject(obj_speed_2);
-		can_manager.AddObject(obj_voltage_1);
-		can_manager.AddObject(obj_voltage_2);
-		can_manager.AddObject(obj_current_1);
-		can_manager.AddObject(obj_current_2);
-		can_manager.AddObject(obj_power_1);
-		can_manager.AddObject(obj_power_2);
-		//can_manager.AddObject(obj_gear_roll_1);
-		//can_manager.AddObject(obj_gear_roll_2);
-		can_manager.AddObject(obj_temperature_motor_1);
-		can_manager.AddObject(obj_temperature_motor_2);
-		can_manager.AddObject(obj_temperature_controller_1);
-		can_manager.AddObject(obj_temperature_controller_2);
-		can_manager.AddObject(obj_odometer);
-		can_manager.AddObject(obj_temperature);
+		can_manager.AddObject(CAN_BASE_ID +  0, obj_block_info);
+		can_manager.AddObject(CAN_BASE_ID +  1, obj_block_cfg);
+		can_manager.AddObject(CAN_BASE_ID +  4, obj_throttle_value_1);
+		can_manager.AddObject(CAN_BASE_ID +  5, obj_throttle_value_2);
+		can_manager.AddObject(CAN_BASE_ID +  6, obj_transmission_value_1);
+		can_manager.AddObject(CAN_BASE_ID +  7, obj_transmission_value_2);
+		can_manager.AddObject(CAN_BASE_ID +  8, obj_brakerecuperation_flag_1);
+		can_manager.AddObject(CAN_BASE_ID +  9, obj_brakerecuperation_flag_2);
+		can_manager.AddObject(CAN_BASE_ID + 10, obj_ignitionlock_flag_1);
+		can_manager.AddObject(CAN_BASE_ID + 11, obj_ignitionlock_flag_2);
+		//can_manager.AddObject(CAN_BASE_ID + 12, obj_controller_errors_1);
+		//can_manager.AddObject(CAN_BASE_ID + 13, obj_controller_errors_2);
+		can_manager.AddObject(CAN_BASE_ID + 12, obj_throttlevolt_1);
+		can_manager.AddObject(CAN_BASE_ID + 13, obj_throttlevolt_2);
+		can_manager.AddObject(CAN_BASE_ID + 14, obj_rpm_1);
+		can_manager.AddObject(CAN_BASE_ID + 15, obj_rpm_2);
+		can_manager.AddObject(CAN_BASE_ID + 16, obj_speed_1);
+		can_manager.AddObject(CAN_BASE_ID + 17, obj_speed_2);
+		can_manager.AddObject(CAN_BASE_ID + 18, obj_voltage_1);
+		can_manager.AddObject(CAN_BASE_ID + 19, obj_voltage_2);
+		can_manager.AddObject(CAN_BASE_ID + 20, obj_current_1);
+		can_manager.AddObject(CAN_BASE_ID + 21, obj_current_2);
+		can_manager.AddObject(CAN_BASE_ID + 22, obj_power_1);
+		can_manager.AddObject(CAN_BASE_ID + 23, obj_power_2);
+		//can_manager.AddObject(CAN_BASE_ID + 24, obj_gear_roll_1);
+		//can_manager.AddObject(CAN_BASE_ID + 25, obj_gear_roll_2);
+		can_manager.AddObject(CAN_BASE_ID + 26, obj_temperature_motor_1);
+		can_manager.AddObject(CAN_BASE_ID + 27, obj_temperature_motor_2);
+		can_manager.AddObject(CAN_BASE_ID + 28, obj_temperature_controller_1);
+		can_manager.AddObject(CAN_BASE_ID + 29, obj_temperature_controller_2);
+		can_manager.AddObject(CAN_BASE_ID + 30, obj_odometer);
+		can_manager.AddObject(CAN_BASE_ID + 31, obj_temperature);
 
 		obj_throttle_value_1.SetBypass(true);
 		obj_throttle_value_2.SetBypass(true);
@@ -186,5 +187,5 @@ namespace CANLib
 	}
 }
 
-IBlockInfoSender &BlockInfoSender = CANLib::obj_block_info;
-ICanStream &CanTempStream = CANLib::obj_temperature;
+ICanBlockInfo &ICanBlockInfoObj = CANLib::obj_block_info;
+ICanStream &ICanStreamTempObj = CANLib::obj_temperature;

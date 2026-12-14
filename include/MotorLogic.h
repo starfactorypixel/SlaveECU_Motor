@@ -3,12 +3,12 @@
 #include <MotorManager.h>
 #include <drivers/MotorFardriverOld.h>
 #include <drivers/MotorFardriverNew.h>
-#include <CanObj/IBlockInfoSender.hpp>
+#include <CanObj/ICanBlockInfo.hpp>
 
 extern UART_HandleTypeDef hMotor1Uart;
 extern UART_HandleTypeDef hMotor2Uart;
 
-extern IBlockInfoSender &BlockInfoSender;
+extern ICanBlockInfo &ICanBlockInfoObj;
 
 /*
 void OnMotorEvent(const uint8_t motor_idx, motor_packet_raw_t *raw_packet);
@@ -56,7 +56,7 @@ namespace Motors
 	{
 		DEBUG_LOG_TOPIC("MOTOR-ERR", "idx: %d, code: %d\n", idx, code);
 
-		BlockInfoSender.SendErrorMsg(idx+1, code, manager.motor_data[idx].data.errors);
+		ICanBlockInfoObj.SendErrorMsg(idx+1, code, manager.motor_data[idx].data.errors);
 
 		/*
 		switch(idx)
